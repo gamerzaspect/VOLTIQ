@@ -7,3 +7,6 @@ backend/target/
 .idea/
 .vscode/
 *.log
+backend/data/
+*.mv.db
+*.trace.db

@@ -1,7 +1,7 @@
 {
     "model_name": "Gradient Boosting",
     "data_source": "SYNTHETIC_DEMO",
-    "trained_at": "2026-12-23T20:16:32.872438+00:00",
+    "trained_at": "2026-12-25T10:08:32.043312+00:00",
     "sample_count": 2400,
     "feature_names": [
         "cycle_index",
@@ -19,13 +19,13 @@
     "cross_validation": [
         {
             "model": "Ridge Regression",
-            "mean_rmse": 3.0479462262321664,
-            "mean_mae": 2.502735015130184
+            "mean_rmse": 3.047946226232165,
+            "mean_mae": 2.5027350151301833
         },
         {
             "model": "Random Forest",
-            "mean_rmse": 2.341313194715176,
-            "mean_mae": 1.5766685378992356
+            "mean_rmse": 2.3413131947151755,
+            "mean_mae": 1.576668537899236
         },
         {
             "model": "Gradient Boosting",

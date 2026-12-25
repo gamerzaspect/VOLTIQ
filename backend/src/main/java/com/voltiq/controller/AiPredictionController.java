@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/ai")
-@CrossOrigin(origins = "*")
 public class AiPredictionController {
 
     private final AiPredictionService aiPredictionService;
@@ -19,9 +18,14 @@ public class AiPredictionController {
         this.aiPredictionService = aiPredictionService;
     }
 
+    @GetMapping("/history")
+    public java.util.List<AiPredictionService.Estimate> history() {
+        return aiPredictionService.history();
+    }
+
     @PostMapping("/predict")
     public ResponseEntity<AiPredictionResponse> predict(
-            @RequestBody AiPredictionRequest request) {
+            @jakarta.validation.Valid @RequestBody AiPredictionRequest request) {
 
         AiPredictionResponse response =
                 aiPredictionService.predict(request);
