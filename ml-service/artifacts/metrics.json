@@ -1,0 +1,47 @@
+{
+    "model_name": "Gradient Boosting",
+    "data_source": "SYNTHETIC_DEMO",
+    "trained_at": "2026-12-23T20:16:32.872438+00:00",
+    "sample_count": 2400,
+    "feature_names": [
+        "cycle_index",
+        "voltage",
+        "current_amps",
+        "temperature",
+        "soc",
+        "thermal_stress",
+        "c_rate",
+        "rolling_voltage_mean",
+        "rolling_temperature_mean",
+        "rolling_current_mean"
+    ],
+    "target": "soh",
+    "cross_validation": [
+        {
+            "model": "Ridge Regression",
+            "mean_rmse": 3.0479462262321664,
+            "mean_mae": 2.502735015130184
+        },
+        {
+            "model": "Random Forest",
+            "mean_rmse": 2.341313194715176,
+            "mean_mae": 1.5766685378992356
+        },
+        {
+            "model": "Gradient Boosting",
+            "mean_rmse": 2.1483937239391535,
+            "mean_mae": 1.4690109664089344
+        }
+    ],
+    "held_out_pack_ids": [
+        "PACK_01",
+        "PACK_10",
+        "PACK_11"
+    ],
+    "test_metrics": {
+        "rmse": 1.177871856234166,
+        "mae": 0.8691270085493095,
+        "r2": 0.8463270108754188
+    },
+    "warning": "Synthetic educational data only. Results do not establish real-world battery prediction accuracy."
+}

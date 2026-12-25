@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>VOLTIQ | Battery Intelligence</title>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand"><span class="bolt">ϟ</span> VOLTIQ</div>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Dashboard sections">
+        <a href="#overview" class="nav active" data-view="overview" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">▦</span>
+          <span class="nav-text">Overview</span>
+        </a>
+        <a href="#health" class="nav" data-view="health">
+          <span class="nav-icon" aria-hidden="true">◉</span>
+          <span class="nav-text">Battery health</span>
+        </a>
+        <a href="#telemetry" class="nav" data-view="telemetry">
+          <span class="nav-icon" aria-hidden="true">⌁</span>
+          <span class="nav-text">Live telemetry</span>
+        </a>
+        <a href="#ai" class="nav" data-view="ai">
+          <span class="nav-icon" aria-hidden="true">✦</span>
+          <span class="nav-text">AI Prediction</span>
+        </a>
+      </nav>
+      <div class="side-bottom">
+        <div class="online-dot" id="sidebarDot"></div>
+        <span id="sidebarStatus">SIMULATOR ONLINE</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Compact mobile navigation -->
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <div class="mobile-brand"><span class="bolt">ϟ</span> VOLTIQ</div>
+        <div class="mobile-links">
+          <a href="#overview" class="nav active" data-view="overview" aria-current="page">Overview</a>
+          <a href="#health" class="nav" data-view="health">Health</a>
+          <a href="#telemetry" class="nav" data-view="telemetry">Telemetry</a>
+        </div>
+      </nav>
+
+      <header>
+        <div>
+          <div class="eyebrow" id="pageEyebrow">EV BATTERY MANAGEMENT</div>
+          <h1 id="pageTitle">Battery overview</h1>
+          <p class="muted" id="pageSubtitle">Real-time intelligence · Simulated IoT telemetry</p>
+        </div>
+        <div class="top-right">
+          <span class="live" id="liveBadge"><i></i> <span id="liveBadgeText">LIVE DATA</span></span>
+          <div class="avatar" title="VOLTIQ Demo Environment">V</div>
+        </div>
+      </header>
+
+      <!-- VIEW 1: OVERVIEW -->
+      <div class="view active" id="view-overview" data-view-panel="overview" role="region" aria-label="Battery overview">
+        <section class="hero">
+          <div>
+            <div class="eyebrow">OVERALL BATTERY HEALTH</div>
+            <div class="health-line"><strong id="soh">--</strong><span>%</span></div>
+            <p class="hero-sub">State of Health (SOH)</p>
+            <div class="status" id="status">CONNECTING</div>
+          </div>
+          <div class="ring-wrap">
+            <div class="ring" id="ring">
+              <div><b id="ringValue">--%</b><small>HEALTH SCORE</small></div>
+            </div>
+          </div>
+          <div class="hero-note">
+            <span class="spark">✦</span><b>Intelligence insight</b>
+            <p id="insight">Waiting for sensor readings...</p>
+          </div>
+        </section>
+
+        <section class="metrics">
+          <article class="metric">
+            <div class="metric-head">STATE OF CHARGE <span>◒</span></div>
+            <b id="soc">--<small>%</small></b>
+            <div class="bar"><i id="socBar"></i></div>
+            <p>Available charge</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">TEMPERATURE <span>♨</span></div>
+            <b id="temperature">--<small>°C</small></b>
+            <p>Battery thermal reading</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">VOLTAGE <span>⌁</span></div>
+            <b id="voltage">--<small>V</small></b>
+            <p>Pack voltage</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">CURRENT <span>↗</span></div>
+            <b id="current">--<small>A</small></b>
+            <p>Current draw</p>
+          </article>
+        </section>
+
+        <section class="lower">
+          <article class="panel chart-panel">
+            <div class="panel-title">
+              <div>
+                <h2>Battery health trend</h2>
+                <p class="muted">Recent simulated readings</p>
+              </div>
+              <span class="tag">SOH %</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="healthChart"></canvas>
+            </div>
+          </article>
+          <article class="panel alerts">
+            <div class="panel-title">
+              <div>
+                <h2>System alerts</h2>
+                <p class="muted">Automated condition monitoring</p>
+              </div>
+              <span class="alert-icon">!</span>
+            </div>
+            <div id="alertsList" class="alerts-list">Loading alerts...</div>
+            <div class="footnote">Demo alerts are based on simulated values.</div>
+          </article>
+        </section>
+      </div>
+
+      <!-- VIEW 2: BATTERY HEALTH -->
+      <div class="view" id="view-health" data-view-panel="health" role="region" aria-label="Battery health analysis" hidden>
+        <section class="metrics health-kpis">
+          <article class="metric">
+            <div class="metric-head">ESTIMATED SOH <span>◉</span></div>
+            <b id="healthSoh">--<small>%</small></b>
+            <div class="kpi-meta"><span class="pill" id="healthConditionPill">CONNECTING</span><span id="healthSohDelta" class="muted-inline">vs avg</span></div>
+            <p>State of Health (60 Ah nominal)</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">USABLE CAPACITY <span>◫</span></div>
+            <b id="healthCapacity">--<small>Ah</small></b>
+            <div class="bar"><i id="healthCapBar"></i></div>
+            <p id="healthCapMeta">Of 60.0 Ah nominal capacity</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">CAPACITY FADE <span>↘</span></div>
+            <b id="healthFade">--<small>%</small></b>
+            <div class="bar bar-amber"><i id="healthFadeBar"></i></div>
+            <p id="healthFadeMeta">Estimated loss vs nominal pack</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">THERMAL AVERAGE <span>♨</span></div>
+            <b id="healthTempAvg">--<small>°C</small></b>
+            <div class="kpi-meta"><span class="muted-inline" id="healthTempPeak">Peak --°C</span></div>
+            <p id="healthTempMeta">Mean across valid historical readings</p>
+          </article>
+        </section>
+
+        <section class="lower health-charts-grid">
+          <article class="panel chart-panel">
+            <div class="panel-title">
+              <div>
+                <h2>Health &amp; capacity trajectory</h2>
+                <p class="muted" id="healthChartSubtitle">Loading historical DEMO readings…</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Health chart metric">
+                <button type="button" class="seg-btn active" data-health-metric="all">All</button>
+                <button type="button" class="seg-btn" data-health-metric="soh">SOH %</button>
+                <button type="button" class="seg-btn" data-health-metric="capacity">Capacity Ah</button>
+                <button type="button" class="seg-btn" data-health-metric="temperature">Temp °C</button>
+              </div>
+            </div>
+            <div class="chart-box chart-box-tall">
+              <div class="chart-empty" id="healthChartEmpty">Waiting for historical sensor readings…</div>
+              <canvas id="healthDetailChart"></canvas>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title">
+              <div>
+                <h2>Condition distribution</h2>
+                <p class="muted">Operating band breakdown</p>
+              </div>
+              <span class="tag" id="healthSampleTag">0 SAMPLES</span>
+            </div>
+            <div class="dist-layout">
+              <div class="donut-box">
+                <canvas id="conditionChart"></canvas>
+              </div>
+              <div class="dist-legend">
+                <div class="dist-row">
+                  <span class="dot dot-healthy"></span>
+                  <div>
+                    <div class="dist-label">Healthy</div>
+                    <small>SOH ≥ 85% &amp; Temp &lt; 38°C</small>
+                  </div>
+                  <strong id="countHealthy">0</strong>
+                </div>
+                <div class="dist-row">
+                  <span class="dot dot-warning"></span>
+                  <div>
+                    <div class="dist-label">Warning</div>
+                    <small>SOH 70–84.9% or Temp 38–44.9°C</small>
+                  </div>
+                  <strong id="countWarning">0</strong>
+                </div>
+                <div class="dist-row">
+                  <span class="dot dot-critical"></span>
+                  <div>
+                    <div class="dist-label">Critical</div>
+                    <small>SOH &lt; 70% or Temp ≥ 45°C</small>
+                  </div>
+                  <strong id="countCritical">0</strong>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="lower health-bottom-grid">
+          <article class="panel">
+            <div class="panel-title">
+              <div>
+                <h2>Diagnostic parameters</h2>
+                <p class="muted">Latest values vs recent history range</p>
+              </div>
+              <span class="tag">LIVE WINDOW</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Current</th>
+                    <th>Min / Max</th>
+                    <th>Average</th>
+                    <th>Demo Band</th>
+                    <th>State</th>
+                  </tr>
+                </thead>
+                <tbody id="diagnosticsBody">
+                  <tr><td colspan="6" class="empty-cell">Waiting for history data...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title">
+              <div>
+                <h2>Health insights</h2>
+                <p class="muted">Rule-based analysis from sensor history</p>
+              </div>
+              <span class="spark">✦</span>
+            </div>
+            <div id="healthInsightsList" class="insights-list">
+              <div class="insight-item">Waiting for diagnostic readings...</div>
+            </div>
+            <div class="footnote">SOH is estimated using a 60 Ah nominal capacity model for demo purposes.</div>
+          </article>
+        </section>
+      </div>
+        <!-- VIEW 4: AI PREDICTION -->
+<div class="view" id="view-ai" data-view-panel="ai" hidden>
+
+  <section class="panel" style="padding:25px;margin-bottom:20px;">
+    <div class="panel-title">
+      <div>
+        <h2>AI Battery Health Prediction</h2>
+        <p class="muted">Machine learning based State of Health estimation</p>
+      </div>
+      <span class="tag">ML MODEL</span>
+    </div>
+
+    <p class="muted">
+      Enter battery parameters to estimate its State of Health.
+      This is an educational synthetic-data demonstration.
+    </p>
+
+    <form id="predictionForm">
+
+      <div class="metrics" style="margin-top:20px;">
+
+        <article class="metric">
+          <label>Cycle Index</label>
+          <input name="cycle_index" type="number" value="100" required>
+        </article>
+
+        <article class="metric">
+          <label>Voltage (V)</label>
+          <input name="voltage" type="number" step="any" value="361.4" required>
+        </article>
+
+        <article class="metric">
+          <label>Current (A)</label>
+          <input name="current_amps" type="number" step="any" value="22" required>
+        </article>
+
+        <article class="metric">
+          <label>Temperature (°C)</label>
+          <input name="temperature" type="number" step="any" value="41.3" required>
+        </article>
+
+        <article class="metric">
+          <label>State of Charge (%)</label>
+          <input name="soc" type="number" step="any" value="39.8" required>
+        </article>
+
+        <article class="metric">
+          <label>Thermal Stress</label>
+          <input name="thermal_stress" type="number" step="any" value="0.5" required>
+        </article>
+
+        <article class="metric">
+          <label>C-Rate</label>
+          <input name="c_rate" type="number" step="any" value="0.4" required>
+        </article>
+
+        <article class="metric">
+          <label>Internal Resistance</label>
+          <input name="internal_resistance" type="number" step="any" value="0.04" required>
+        </article>
+
+        <article class="metric">
+          <label>Ambient Temperature</label>
+          <input name="ambient_temperature" type="number" step="any" value="30" required>
+        </article>
+
+        <article class="metric">
+          <label>Charge Rate</label>
+          <input name="charge_rate" type="number" step="any" value="0.8" required>
+        </article>
+
+      </div>
+
+      <button type="submit" class="btn btn-accent" style="margin-top:20px;">
+        ✦ Predict Battery Health
+      </button>
+
+    </form>
+
+    <div id="predictionResult" style="margin-top:25px;">
+      <h2>Prediction Result</h2>
+      <h1 id="predictedSOH">-- %</h1>
+      <p id="predictionMessage" class="muted">
+        Enter parameters and run the AI prediction.
+      </p>
+      <p id="predictionWarning" class="muted"></p>
+    </div>
+
+  </section>
+</div>   
+      <!-- VIEW 3: LIVE TELEMETRY -->
+      <div class="view" id="view-telemetry" data-view-panel="telemetry" role="region" aria-label="Live sensor telemetry" hidden>
+        <section class="telemetry-toolbar panel">
+          <div class="stream-meta">
+            <span class="stream-indicator" id="streamIndicator"><i class="pulse-dot"></i> <strong id="streamState">STREAMING</strong></span>
+            <span class="meta-sep">·</span>
+            <span class="meta-item">Reading <strong id="telePacketId">#--</strong></span>
+            <span class="meta-sep">·</span>
+            <span class="meta-item">Updated <strong id="teleLastTime">--:--:--</strong></span>
+            <span class="meta-sep">·</span>
+            <span class="meta-item">Polls <strong id="telePollCount">0</strong></span>
+          </div>
+          <div class="stream-controls">
+            <label class="cadence-label" for="pollRate">Interval</label>
+            <select id="pollRate" class="select-dark" aria-label="Polling interval">
+              <option value="2000">2s</option>
+              <option value="5000" selected>5s</option>
+              <option value="10000">10s</option>
+            </select>
+            <button type="button" class="btn btn-ghost" id="togglePauseBtn">Pause</button>
+            <button type="button" class="btn btn-accent" id="refreshNowBtn">Refresh</button>
+          </div>
+        </section>
+
+        <section class="metrics telemetry-kpis">
+          <article class="metric">
+            <div class="metric-head">PACK VOLTAGE <span>⌁</span></div>
+            <b id="teleVoltage">--<small>V</small></b>
+            <p id="teleVoltageRange">Range: -- – -- V</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">CURRENT DRAW <span>↗</span></div>
+            <b id="teleCurrent">--<small>A</small></b>
+            <p id="teleCurrentRange">Range: -- – -- A</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">INSTANT POWER <span>ϟ</span></div>
+            <b id="telePower">--<small>kW</small></b>
+            <p id="telePowerMeta">Voltage × Current</p>
+          </article>
+          <article class="metric">
+            <div class="metric-head">CELL TEMPERATURE <span>♨</span></div>
+            <b id="teleTemp">--<small>°C</small></b>
+            <p id="teleTempRange">Range: -- – -- °C</p>
+          </article>
+        </section>
+
+        <section class="panel chart-panel telemetry-chart-panel">
+          <div class="panel-title chart-header-wrap">
+            <div>
+              <h2>Live sensor waveforms</h2>
+              <p class="muted" id="teleChartSubtitle">Real-time multi-channel feed from /api/battery/history</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Telemetry channel selector">
+              <button type="button" class="seg-btn active" data-tele-channel="all">All</button>
+              <button type="button" class="seg-btn" data-tele-channel="voltage">Voltage</button>
+              <button type="button" class="seg-btn" data-tele-channel="current">Current</button>
+              <button type="button" class="seg-btn" data-tele-channel="temperature">Temp</button>
+              <button type="button" class="seg-btn" data-tele-channel="soc">SOC</button>
+            </div>
+          </div>
+          <div class="chart-box chart-box-tall">
+            <canvas id="telemetryChart"></canvas>
+          </div>
+        </section>
+
+        <section class="lower telemetry-bottom-grid">
+          <article class="panel">
+            <div class="panel-title">
+              <div>
+                <h2>Recent sensor packets</h2>
+                <p class="muted">Newest readings from backend history buffer</p>
+              </div>
+              <span class="tag" id="teleRowCount">0 ROWS</span>
+            </div>
+            <div class="table-wrap table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Time</th>
+                    <th>Voltage</th>
+                    <th>Current</th>
+                    <th>Power</th>
+                    <th>Temp</th>
+                    <th>SOC</th>
+                    <th>SOH</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="telemetryTableBody">
+                  <tr><td colspan="9" class="empty-cell">Waiting for telemetry stream...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel json-panel">
+            <div class="panel-title">
+              <div>
+                <h2>Raw payload</h2>
+                <p class="muted">GET /api/battery/current</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="copyJsonBtn">Copy JSON</button>
+            </div>
+            <pre class="json-box" id="rawJsonBox">{ "status": "connecting" }</pre>
+            <div class="footnote">Polls automatically from the Spring Boot simulator API.</div>
+          </article>
+        </section>
+      </div>
+
+      <footer>
+        VOLTIQ BATTERY INTELLIGENCE
+        <span>DEMO ENVIRONMENT · NOT FOR REAL-WORLD BATTERY SAFETY</span>
+      </footer>
+    </main>
+  </div>
+  <script src="script.js?v=4"></script>
+</body>
+</html>

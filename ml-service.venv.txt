@@ -1,0 +1,9 @@
+ml-service/.venv/
+**/__pycache__/
+*.pyc
+backend/target/
+.env
+**/.env
+.idea/
+.vscode/
+*.log
