@@ -1,99 +1,64 @@
-
 package com.voltiq.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.voltiq.model.AiPredictionRequest;
-import com.voltiq.model.AiPredictionResponse;
+import com.voltiq.model.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.*;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
-import java.io.OutputStream;
-import java.io.InputStream;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.time.Instant;
+import java.util.List;
+import static org.springframework.http.HttpStatus.*;
 
 @Service
 public class AiPredictionService {
+    public record Estimate(String created, AiPredictionRequest inputs, double soh) {}
+    private final RestClient client;
+    private final JdbcTemplate db;
+    private final ObjectMapper mapper;
 
-    private final ObjectMapper objectMapper;
-
-    public AiPredictionService(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public AiPredictionService(@Value("${voltiq.model-url}") String url,
+                               JdbcTemplate db, ObjectMapper mapper) {
+        var http = new SimpleClientHttpRequestFactory();
+        http.setConnectTimeout(3000);
+        http.setReadTimeout(10000);
+        client = RestClient.builder().baseUrl(url).requestFactory(http).build();
+        this.db = db;
+        this.mapper = mapper;
+        db.execute("CREATE TABLE IF NOT EXISTS predictions (id BIGINT AUTO_INCREMENT PRIMARY KEY, entry TEXT NOT NULL)");
     }
 
-    public AiPredictionResponse predict(AiPredictionRequest request) {
+    public List<Estimate> history() {
+        return db.query("SELECT entry FROM predictions ORDER BY id DESC LIMIT 100", (rs, index) -> {
+            try {
+                return mapper.readValue(rs.getString(1), Estimate.class);
+            } catch (JsonProcessingException e) {
+                throw new IllegalStateException("Invalid prediction record", e);
+            }
+        });
+    }
 
-        HttpURLConnection connection = null;
-
+    public AiPredictionResponse predict(AiPredictionRequest inputs) {
         try {
-            Map<String, Object> payload = new LinkedHashMap<>();
-
-            payload.put("cycle_index", request.cycle_index());
-            payload.put("voltage", request.voltage());
-            payload.put("current_amps", request.current_amps());
-            payload.put("temperature", request.temperature());
-            payload.put("soc", request.soc());
-            payload.put("thermal_stress", request.thermal_stress());
-            payload.put("c_rate", request.c_rate());
-            payload.put("rolling_voltage_mean", request.rolling_voltage_mean());
-            payload.put("rolling_temperature_mean", request.rolling_temperature_mean());
-            payload.put("rolling_current_mean", request.rolling_current_mean());
-
-            String json = objectMapper.writeValueAsString(payload);
-            byte[] requestBody = json.getBytes(StandardCharsets.UTF_8);
-
-            URL url = new URL("http://127.0.0.1:8000/predict");
-
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setDoOutput(true);
-            connection.setFixedLengthStreamingMode(requestBody.length);
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(10000);
-
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(requestBody);
-                output.flush();
+            var result = client.post().uri("/predict").body(inputs).retrieve().body(AiPredictionResponse.class);
+            if (result == null || result.predicted_soh() == null || !Double.isFinite(result.predicted_soh())
+                    || result.predicted_soh() < 0 || result.predicted_soh() > 100
+                    || !"SYNTHETIC_DEMO".equals(result.data_type())) {
+                throw new ResponseStatusException(BAD_GATEWAY, "Invalid model response");
             }
-
-            int status = connection.getResponseCode();
-
-            InputStream responseStream = status >= 200 && status < 300
-                    ? connection.getInputStream()
-                    : connection.getErrorStream();
-
-            String responseBody;
-
-            try (InputStream input = responseStream) {
-                responseBody = new String(
-                        input.readAllBytes(),
-                        StandardCharsets.UTF_8
-                );
-            }
-
-            if (status < 200 || status >= 300) {
-                throw new IllegalStateException(
-                        "AI service returned HTTP " + status + ": " + responseBody
-                );
-            }
-
-            return objectMapper.readValue(
-                    responseBody,
-                    AiPredictionResponse.class
-            );
-
-        } catch (Exception error) {
-            throw new IllegalStateException(
-                    "AI prediction failed: " + error.getMessage(), error
-            );
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
-            }
+            var entry = new Estimate(Instant.now().toString(), inputs, result.predicted_soh());
+            db.update("INSERT INTO predictions(entry) VALUES (?)", mapper.writeValueAsString(entry));
+            return result;
+        } catch (HttpClientErrorException e) {
+            throw new ResponseStatusException(BAD_REQUEST, "Check the ten battery inputs and ranges.");
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(SERVICE_UNAVAILABLE, "Start the Python prediction service and retry.");
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Could not record estimate", e);
         }
     }
 }

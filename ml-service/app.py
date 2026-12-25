@@ -2,9 +2,10 @@
 from pathlib import Path
 
 import joblib
-import numpy as np
+import pandas as pd
+import json
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "artifacts" / "soh_model.joblib"
@@ -20,23 +21,30 @@ model = joblib.load(MODEL_PATH)
 
 
 class BatteryInput(BaseModel):
-    cycle_index: int = Field(gt=0)
-    voltage: float
-    current_amps: float
-    temperature: float
-    soc: float
-    thermal_stress: float
-    c_rate: float
-    rolling_voltage_mean: float
-    rolling_temperature_mean: float
-    rolling_current_mean: float
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    cycle_index: int = Field(ge=1, le=200)
+    voltage: float = Field(ge=330, le=405)
+    current_amps: float = Field(ge=4, le=45)
+    temperature: float = Field(ge=20, le=50)
+    soc: float = Field(ge=35, le=96)
+    thermal_stress: float = Field(ge=0, le=1.5)
+    c_rate: float = Field(ge=0, le=0.75)
+    rolling_voltage_mean: float = Field(ge=330, le=405)
+    rolling_temperature_mean: float = Field(ge=20, le=50)
+    rolling_current_mean: float = Field(ge=4, le=45)
+
+
+metadata = json.loads(METRICS_PATH.read_text())
+columns = metadata["feature_names"]
+if list(model.feature_names_in_) != columns or set(columns) != set(BatteryInput.model_fields):
+    raise RuntimeError("Model and input schema differ. Retrain before serving.")
 
 
 @app.get("/")
 def home():
     return {
         "message": "VOLTIQ AI Prediction API is running",
-        "model": "Gradient Boosting",
+        "model": metadata["model_name"],
         "data_type": "SYNTHETIC_DEMO"
     }
 
@@ -48,28 +56,12 @@ def health():
 
 @app.post("/predict")
 def predict(data: BatteryInput):
-    try:
-        features = np.array([[
-            data.cycle_index,
-            data.voltage,
-            data.current_amps,
-            data.temperature,
-            data.soc,
-            data.thermal_stress,
-            data.c_rate,
-            data.rolling_voltage_mean,
-            data.rolling_temperature_mean,
-            data.rolling_current_mean
-        ]])
-
-        prediction = float(model.predict(features)[0])
-        prediction = float(np.clip(prediction, 0, 100))
-
-        return {
-            "predicted_soh": round(prediction, 2),
-            "data_type": "SYNTHETIC_DEMO",
-            "warning": "Educational demonstration only. Not validated for real EV battery safety decisions."
-        }
-
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+    features = pd.DataFrame([data.model_dump()], columns=columns)
+    prediction = float(model.predict(features)[0])
+    if not 0 <= prediction <= 100:
+        raise HTTPException(502, "Prediction outside SOH range")
+    return {
+        "predicted_soh": round(prediction, 2),
+        "data_type": "SYNTHETIC_DEMO",
+        "warning": "Educational demonstration only. Not validated for real EV battery safety decisions."
+    }

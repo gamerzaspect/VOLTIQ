@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.*;
 @RestController
 @RequestMapping("/api/battery")
-@CrossOrigin(origins="*")
 public class BatteryController {
  private final BatteryService service;
  public BatteryController(BatteryService service){this.service=service;}
